@@ -5,12 +5,12 @@
 #   Destroy:            docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml down -v --remove-orphans
 #   Reset everything:  ./reset.sh
 
-name: supabase-okyanus
+name: supabase-ilksan
 
 services:
 
   studio:
-    container_name: supabase-studio-okyanus
+    container_name: supabase-studio-ilksan
     image: supabase/studio:2026.02.16-sha-26c615c
     restart: unless-stopped
     healthcheck:
@@ -68,7 +68,7 @@ services:
       - default
 
   kong:
-    container_name: supabase-kong-okyanus
+    container_name: supabase-kong-ilksan
     image: kong:2.8.1
     restart: unless-stopped
     ports:
@@ -102,7 +102,7 @@ services:
       - default
 
   auth:
-    container_name: supabase-auth-okyanus
+    container_name: supabase-auth-ilksan
     image: e-hoos-auth:v2.186.0-case
     restart: unless-stopped
     healthcheck:
@@ -231,7 +231,7 @@ services:
       # GOTRUE_HOOK_SEND_EMAIL_SECRETS: "v1,whsec_VGhpcyBpcyBhbiBleGFtcGxlIG9mIGEgc2hvcnRlciBCYXNlNjQgc3RyaW5n"
 
   rest:
-    container_name: supabase-rest-okyanus
+    container_name: supabase-rest-ilksan
     image: postgrest/postgrest:v14.5
     restart: unless-stopped
     depends_on:
@@ -255,7 +255,7 @@ services:
 
   realtime:
     # This container name looks inconsistent but is correct because realtime constructs tenant id by parsing the subdomain
-    container_name: realtime-dev.supabase-realtime-okyanus
+    container_name: realtime-dev.supabase-realtime-ilksan
     image: supabase/realtime:v2.76.5
     restart: unless-stopped
     depends_on:
@@ -295,7 +295,7 @@ services:
 
   # To use S3 backed storage: docker compose -f docker-compose.yml -f docker-compose.s3.yml up
   storage:
-    container_name: supabase-storage-okyanus
+    container_name: supabase-storage-ilksan
     image: supabase/storage-api:v1.37.8
     restart: unless-stopped
     depends_on:
@@ -349,7 +349,7 @@ services:
       - ./volumes/storage:/var/lib/storage:z
 
   imgproxy:
-    container_name: supabase-imgproxy-okyanus
+    container_name: supabase-imgproxy-ilksan
     image: darthsim/imgproxy:v3.30.1
     restart: unless-stopped
     volumes:
@@ -372,7 +372,7 @@ services:
       IMGPROXY_MAX_SRC_RESOLUTION: 16.8
 
   meta:
-    container_name: supabase-meta-okyanus
+    container_name: supabase-meta-ilksan
     image: supabase/postgres-meta:v0.95.2
     restart: unless-stopped
     depends_on:
@@ -391,7 +391,7 @@ services:
       CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
 
   functions:
-    container_name: supabase-edge-functions-okyanus
+    container_name: supabase-edge-functions-ilksan
     image: supabase/edge-runtime:v1.70.3
     restart: unless-stopped
     volumes:
@@ -419,7 +419,7 @@ services:
       ]
 
   analytics:
-    container_name: supabase-analytics-okyanus
+    container_name: supabase-analytics-ilksan
     image: supabase/logflare:1.31.2
     restart: unless-stopped
     # ports:
@@ -467,7 +467,7 @@ services:
 
   # Comment out everything below this point if you are using an external Postgres database
   db:
-    container_name: supabase-db-okyanus
+    container_name: supabase-db-ilksan
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
     volumes:
@@ -525,7 +525,7 @@ services:
       ]
 
   vector:
-    container_name: supabase-vector-okyanus
+    container_name: supabase-vector-ilksan
     image: timberio/vector:0.53.0-alpine
     restart: unless-stopped
     volumes:
@@ -556,7 +556,7 @@ services:
 
   # Update the DATABASE_URL if you are using an external Postgres database
   supavisor:
-    container_name: supabase-pooler-okyanus
+    container_name: supabase-pooler-ilksan
     image: supabase/supavisor:2.7.4
     restart: unless-stopped
     ports:
@@ -610,7 +610,7 @@ services:
 
   # Gece 03:00'te pg_dump alir; gunluk 14, haftalik 4, aylik 6 yedek tutar
   backup:
-    container_name: supabase-backup-okyanus
+    container_name: supabase-backup-ilksan
     image: prodrigestivill/postgres-backup-local:17
     restart: unless-stopped
     depends_on:
@@ -633,7 +633,7 @@ services:
 
   # Yedekleri Google Drive'a kopyalar (6 saatte bir). Token Dokploy env'inde: RCLONE_GDRIVE_TOKEN
   backup-offsite:
-    container_name: supabase-backup-offsite-okyanus
+    container_name: supabase-backup-offsite-ilksan
     image: rclone/rclone:1
     restart: unless-stopped
     depends_on:
@@ -642,8 +642,8 @@ services:
     command:
       - |
         while true; do
-          rclone copy /backups gdrive:okyanus-backups --max-age 3d --include "*.sql.gz" --transfers 2 -v
-          rclone delete gdrive:okyanus-backups --min-age 200d --include "*.sql.gz" -v
+          rclone copy /backups gdrive:ilksan-backups --max-age 3d --include "*.sql.gz" --transfers 2 -v
+          rclone delete gdrive:ilksan-backups --min-age 200d --include "*.sql.gz" -v
           sleep 21600
         done
     environment:
@@ -657,17 +657,17 @@ services:
 
 volumes:
   db-config:
-    name: supabase-okyanus_db-config
+    name: supabase-ilksan_db-config
   deno-cache:
-    name: supabase-okyanus_deno-cache
+    name: supabase-ilksan_deno-cache
   db-data:
-    name: supabase-okyanus_db-data
+    name: supabase-ilksan_db-data
   db-backups:
-    name: supabase-okyanus_db-backups
+    name: supabase-ilksan_db-backups
 
 
 networks:
   default:
-    name: supabaseokyanus-supabase_default
+    name: supabaseilksan-supabase_default
   dokploy-network:
     external: true
