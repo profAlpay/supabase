@@ -8,7 +8,7 @@
 #   - Nested variable interpolation (${A:-${B}}) requires podman-compose >= 1.6.0
 #
 
-name: karar-masasi
+name: karar-masasi-supabase
 
 services:
 
@@ -66,7 +66,7 @@ services:
       EDGE_FUNCTIONS_MANAGEMENT_FOLDER: /app/edge-functions
     volumes:
       - studio-snippets:/app/snippets
-      - ./volumes/functions:/app/edge-functions:ro,z
+      - /home/ostim/karar-masasi/config/volumes/functions:/app/edge-functions:ro,z
 
   # Envoy is the default API gateway
   # See: https://github.com/orgs/supabase/discussions/48048
@@ -98,10 +98,10 @@ services:
       # Karar Masasi: publish only on API_GW_BIND_IP (Tailscale IP); never 0.0.0.0
       - ${API_GW_BIND_IP:-127.0.0.1}:${API_GW_HTTP_PORT:-8000}:8000/tcp
     volumes:
-      - ./volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
-      - ./volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
-      - ./volumes/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
-      - ./volumes/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - /home/ostim/karar-masasi/config/volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - /home/ostim/karar-masasi/config/volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
+      - /home/ostim/karar-masasi/config/volumes/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
+      - /home/ostim/karar-masasi/config/volumes/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     environment:
       ANON_KEY: ${ANON_KEY}
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
@@ -336,23 +336,23 @@ services:
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
     volumes:
-      - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
       # Must be superuser to create event trigger
-      - ./volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:ro
       # Must be superuser to alter reserved role
-      - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
       # Initialize the database settings with JWT_EXP
-      - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
       # PGDATA directory is persisted between restarts
       - db-data:/var/lib/postgresql/data
       # Changes required for internal supabase data such as _analytics
-      - ./volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:ro
       # Changes required for Analytics support
-      - ./volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:ro
       # Changes required for Pooler support
-      - ./volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:ro
       # Revoke the default privileges of the API roles on new objects in the public schema
-      - ./volumes/db/privileges.sql:/docker-entrypoint-initdb.d/migrations/99-privileges.sql:Z
+      - /home/ostim/karar-masasi/config/volumes/db/privileges.sql:/docker-entrypoint-initdb.d/migrations/99-privileges.sql:ro
       # Use named volume to persist pgsodium decryption key between restarts
       - db-config:/etc/postgresql-custom
     healthcheck:
