@@ -1,6 +1,5 @@
-upstream kong_upstream {
-    server kong:8000;
-    keepalive 2;
+upstream api_gw_upstream {
+    server api-gw:8000;
 }
 
 server {
@@ -10,6 +9,9 @@ server {
 
     server_name ${PROXY_DOMAIN};
     server_tokens off;
+
+    client_max_body_size 0;
+    proxy_request_buffering off;
 
     proxy_http_version 1.1;
 
@@ -43,15 +45,19 @@ server {
     }
 
     location /auth {
-        proxy_pass http://kong_upstream;
+        proxy_pass http://api_gw_upstream;
     }
 
     location /rest {
-        proxy_pass http://kong_upstream;
+        proxy_pass http://api_gw_upstream;
+    }
+
+    location /graphql {
+        proxy_pass http://api_gw_upstream;
     }
 
     location /realtime/v1/ {
-        proxy_pass http://kong_upstream;
+        proxy_pass http://api_gw_upstream;
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -67,8 +73,18 @@ server {
     }
 
     location /storage/v1/ {
-        proxy_pass http://storage:5000/;
+        proxy_pass http://api_gw_upstream;
+
         proxy_buffering off;
+        proxy_request_buffering off;
+
+        chunked_transfer_encoding off;
+
+        client_max_body_size 0;
+    }
+
+    location /functions {
+        proxy_pass http://api_gw_upstream;
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -77,33 +93,25 @@ server {
         proxy_set_header X-Forwarded-Host $http_host;
         proxy_set_header X-Forwarded-Port $server_port;
 
-        # Required for TUS resumable upload Location headers and S3 signature verification.
-        proxy_set_header X-Forwarded-Prefix /storage/v1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
 
-        client_max_body_size 0;
+        # Send streamed responses (e.g., SSE) to the client as they arrive.
+        proxy_buffering off;
 
-        # CORS headers for Storage (bypasses Kong, which normally handles CORS)
-        if ($request_method = OPTIONS) {
-            add_header 'Access-Control-Allow-Origin' '*';
-            add_header 'Access-Control-Allow-Methods' 'GET, HEAD, PUT, PATCH, POST, DELETE, OPTIONS';
-            add_header 'Access-Control-Allow-Headers' '*';
-            add_header 'Content-Length' 0;
-            add_header 'Content-Type' 'text/plain charset=UTF-8';
-            return 204;
-        }
-
-        add_header 'Access-Control-Allow-Origin' '*';
-    }
-
-    location /functions {
-        proxy_pass http://kong_upstream;
-    }
-
-    location /graphql {
-        proxy_pass http://kong_upstream;
+        # Outlast the runtime's 150s request idle timeout, matching the API gateway.
+        proxy_read_timeout 160s;
     }
 
     location /mcp {
-        proxy_pass http://kong_upstream;
+        proxy_pass http://api_gw_upstream;
+    }
+
+    location /sso {
+        proxy_pass http://api_gw_upstream;
+    }
+
+    location = /.well-known/oauth-authorization-server/auth/v1 {
+        proxy_pass http://api_gw_upstream;
     }
 }

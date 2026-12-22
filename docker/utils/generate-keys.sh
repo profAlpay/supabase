@@ -1,11 +1,34 @@
 #!/bin/sh
 #
+# Generate secrets and legacy symmetric JWT API keys for self-hosted Supabase.
+#
+# Generates: JWT_SECRET, ANON_KEY, SERVICE_ROLE_KEY, and other secrets
+# needed for a fresh installation.
+#
+# Usage:
+#   sh generate-keys.sh              # Prints keys, then asks before writing them to .env
+#   sh generate-keys.sh --update-env # Prints keys and writes them to .env without asking
+#
+# Without a terminal on standard input, --update-env is required.
+#
 # Portions of this code are derived from Inder Singh's setup.sh shell script.
 # Copyright 2025 Inder Singh. Licensed under Apache License 2.0.
 # Original source: https://github.com/singh-inder/supabase-automated-self-host/blob/main/setup.sh
 #
 
 set -e
+
+#   --update-env           write .env without asking
+#   no flag, terminal      ask first, write on "y"
+#   no flag, no terminal   exit 1
+if [ "$1" = "--update-env" ]; then
+    ask_before_write="no"
+elif test -t 0; then
+    ask_before_write="yes"
+else
+    echo "Error: running non-interactively. Pass --update-env to write to .env." >&2
+    exit 1
+fi
 
 gen_hex() {
     openssl rand -hex "$1"
@@ -35,7 +58,7 @@ fi
 
 jwt_secret="$(gen_base64 30)"
 
-# Used in get_token()
+# Used in gen_token()
 header='{"alg":"HS256","typ":"JWT"}'
 iat=$(date +%s)
 exp=$((iat + 5 * 3600 * 24 * 365)) # 5 years
@@ -51,6 +74,7 @@ anon_key=$(gen_token "$anon_payload")
 service_role_key=$(gen_token "$service_role_payload")
 
 secret_key_base=$(gen_base64 48)
+realtime_db_enc_key=$(gen_hex 8)
 vault_enc_key=$(gen_hex 16)
 pg_meta_crypto_key=$(gen_base64 24)
 
@@ -71,6 +95,7 @@ echo "ANON_KEY=${anon_key}"
 echo "SERVICE_ROLE_KEY=${service_role_key}"
 echo ""
 echo "SECRET_KEY_BASE=${secret_key_base}"
+echo "REALTIME_DB_ENC_KEY=${realtime_db_enc_key}"
 echo "VAULT_ENC_KEY=${vault_enc_key}"
 echo "PG_META_CRYPTO_KEY=${pg_meta_crypto_key}"
 echo "LOGFLARE_PUBLIC_ACCESS_TOKEN=${logflare_public_access_token}"
@@ -87,23 +112,16 @@ echo "POSTGRES_PASSWORD=${postgres_password}"
 echo "DASHBOARD_PASSWORD=${dashboard_password}"
 echo ""
 
-if ! test -t 0; then
-    echo "Running non-interactively. Skipping .env update."
-    exit 0
+if [ "$ask_before_write" = "yes" ]; then
+    printf "Update .env file? This overwrites the secrets and keys in it. (y/N) "
+    read -r REPLY
+    case "$REPLY" in
+        [Yy]) ;;
+        *) exit 0 ;;
+    esac
 fi
 
-printf "Update .env file? (y/N) "
-read -r REPLY
-case "$REPLY" in
-    [Yy])
-        ;;
-    *)
-        echo "Not updating .env"
-        exit 0
-        ;;
-esac
-
-echo "Updating .env..."
+echo "Updating .env (previous file saved as .env.old)..."
 
 sed \
     -i.old \
@@ -111,6 +129,7 @@ sed \
     -e "s|^ANON_KEY=.*$|ANON_KEY=${anon_key}|" \
     -e "s|^SERVICE_ROLE_KEY=.*$|SERVICE_ROLE_KEY=${service_role_key}|" \
     -e "s|^SECRET_KEY_BASE=.*$|SECRET_KEY_BASE=${secret_key_base}|" \
+    -e "s|^REALTIME_DB_ENC_KEY=.*$|REALTIME_DB_ENC_KEY=${realtime_db_enc_key}|" \
     -e "s|^VAULT_ENC_KEY=.*$|VAULT_ENC_KEY=${vault_enc_key}|" \
     -e "s|^PG_META_CRYPTO_KEY=.*$|PG_META_CRYPTO_KEY=${pg_meta_crypto_key}|" \
     -e "s|^LOGFLARE_PUBLIC_ACCESS_TOKEN=.*$|LOGFLARE_PUBLIC_ACCESS_TOKEN=${logflare_public_access_token}|" \
