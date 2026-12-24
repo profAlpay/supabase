@@ -8,12 +8,12 @@
 #   - Nested variable interpolation (${A:-${B}}) requires podman-compose >= 1.6.0
 #
 
-name: karar-masasi-supabase
+name: heats-news-supabase
 
 services:
 
   studio:
-    container_name: supabase-studio-karar
+    container_name: supabase-studio-heats
     image: supabase/studio:2026.12.21-sha-0ceff90
     restart: unless-stopped
     init: true
@@ -66,12 +66,12 @@ services:
       EDGE_FUNCTIONS_MANAGEMENT_FOLDER: /app/edge-functions
     volumes:
       - studio-snippets:/app/snippets
-      - /home/ostim/karar-masasi/config/volumes/functions:/app/edge-functions:ro,z
+      - /home/ostim/heats-news/config/volumes/functions:/app/edge-functions:ro,z
 
   # Envoy is the default API gateway
   # See: https://github.com/orgs/supabase/discussions/48048
   api-gw:
-    container_name: supabase-envoy-karar
+    container_name: supabase-envoy-heats
     image: envoyproxy/envoy:v1.39.6
     restart: unless-stopped
     networks:
@@ -95,13 +95,13 @@ services:
       timeout: 5s
       retries: 3
     ports:
-      # Karar Masasi: publish only on API_GW_BIND_IP (Tailscale IP); never 0.0.0.0
-      - ${API_GW_BIND_IP:-127.0.0.1}:${API_GW_HTTP_PORT:-8000}:8000/tcp
+      # Heats News: publish only on API_GW_BIND_IP (Tailscale IP); never 0.0.0.0
+      - ${API_GW_BIND_IP:-127.0.0.1}:${API_GW_HTTP_PORT:-8100}:8000/tcp
     volumes:
-      - /home/ostim/karar-masasi/config/volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
-      - /home/ostim/karar-masasi/config/volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
-      - /home/ostim/karar-masasi/config/volumes/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
-      - /home/ostim/karar-masasi/config/volumes/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+      - /home/ostim/heats-news/config/volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - /home/ostim/heats-news/config/volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
+      - /home/ostim/heats-news/config/volumes/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
+      - /home/ostim/heats-news/config/volumes/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
     environment:
       ANON_KEY: ${ANON_KEY}
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
@@ -115,7 +115,7 @@ services:
     entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
 
   auth:
-    container_name: supabase-auth-karar
+    container_name: supabase-auth-heats
     image: supabase/gotrue:v2.200.0
     restart: unless-stopped
     healthcheck:
@@ -266,7 +266,7 @@ services:
       # GOTRUE_HOOK_SEND_EMAIL_SECRETS: "v1,whsec_VGhpcyBpcyBhbiBleGFtcGxlIG9mIGEgc2hvcnRlciBCYXNlNjQgc3RyaW5n"
 
   rest:
-    container_name: supabase-rest-karar
+    container_name: supabase-rest-heats
     image: postgrest/postgrest:v14.18
     restart: unless-stopped
     depends_on:
@@ -300,7 +300,7 @@ services:
       ]
 
   meta:
-    container_name: supabase-meta-karar
+    container_name: supabase-meta-heats
     image: supabase/postgres-meta:v1.1.1
     restart: unless-stopped
     init: true
@@ -331,28 +331,33 @@ services:
 
   # Comment out everything below this point if you are using an external Postgres database
   db:
-    container_name: supabase-db-karar
+    container_name: supabase-db-heats
     # To upgrade an existing Postgres 15 database in place, see utils/upgrade-pg17.sh.
     image: supabase/postgres:17.6.1.136
     restart: unless-stopped
+    # heats-db: uygulama veritabanina bu agdan supabase-db-heats:5432 ile baglanir.
+    # Postgres sunucuya port olarak ACILMAZ.
+    networks:
+      default:
+      heats-db:
     volumes:
-      - /home/ostim/karar-masasi/config/volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:ro
       # Must be superuser to create event trigger
-      - /home/ostim/karar-masasi/config/volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:ro
       # Must be superuser to alter reserved role
-      - /home/ostim/karar-masasi/config/volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
       # Initialize the database settings with JWT_EXP
-      - /home/ostim/karar-masasi/config/volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
       # PGDATA directory is persisted between restarts
       - db-data:/var/lib/postgresql/data
       # Changes required for internal supabase data such as _analytics
-      - /home/ostim/karar-masasi/config/volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:ro
       # Changes required for Analytics support
-      - /home/ostim/karar-masasi/config/volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:ro
       # Changes required for Pooler support
-      - /home/ostim/karar-masasi/config/volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:ro
       # Revoke the default privileges of the API roles on new objects in the public schema
-      - /home/ostim/karar-masasi/config/volumes/db/privileges.sql:/docker-entrypoint-initdb.d/migrations/99-privileges.sql:ro
+      - /home/ostim/heats-news/config/volumes/db/privileges.sql:/docker-entrypoint-initdb.d/migrations/99-privileges.sql:ro
       # Use named volume to persist pgsodium decryption key between restarts
       - db-config:/etc/postgresql-custom
     healthcheck:
@@ -386,10 +391,14 @@ services:
         "log_min_messages=fatal" # prevents Realtime polling queries from appearing in logs
       ]
 
+networks:
+  heats-db:
+    external: true
+
 volumes:
   db-config:
-    name: karar-masasi_db-config
+    name: heats-news_db-config
   db-data:
-    name: karar-masasi_db-data
+    name: heats-news_db-data
   studio-snippets:
-    name: karar-masasi_studio-snippets
+    name: heats-news_studio-snippets

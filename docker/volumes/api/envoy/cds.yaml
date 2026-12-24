@@ -68,7 +68,7 @@ resources:
   - '@type': type.googleapis.com/envoy.config.cluster.v3.Cluster
     name: realtime
     connect_timeout: 5s
-    # Karar Masasi: this service is not deployed; static loopback avoids DNS lookups.
+    # Heats News: this service is not deployed; static loopback avoids DNS lookups.
     type: STATIC
     lb_policy: ROUND_ROBIN
     load_assignment:
@@ -102,7 +102,7 @@ resources:
   - '@type': type.googleapis.com/envoy.config.cluster.v3.Cluster
     name: storage
     connect_timeout: 5s
-    # Karar Masasi: this service is not deployed; static loopback avoids DNS lookups.
+    # Heats News: this service is not deployed; static loopback avoids DNS lookups.
     type: STATIC
     lb_policy: ROUND_ROBIN
     load_assignment:
@@ -132,7 +132,7 @@ resources:
   - '@type': type.googleapis.com/envoy.config.cluster.v3.Cluster
     name: functions
     connect_timeout: 5s
-    # Karar Masasi: this service is not deployed; static loopback avoids DNS lookups.
+    # Heats News: this service is not deployed; static loopback avoids DNS lookups.
     type: STATIC
     lb_policy: ROUND_ROBIN
     load_assignment:
